@@ -4,7 +4,7 @@
 //
 //   curl -X POST https://<도메인>/api/campaign-text \
 //     -H "authorization: Bearer $WEEKLY_SECRET" --data-binary @payload.json
-//   payload: {"id":"...","title":"...","benefit":"...","notice":"줄1\n줄2","dryRun":true}
+//   payload: {"id":"...","name":"관리용 이름(선택)","title":"...","benefit":"...","notice":"줄1\n줄2","dryRun":true}
 //
 // 보낸 항목만 바꾼다. 쿠폰·유효기간은 건드리지 않는다.
 
@@ -20,8 +20,8 @@ export async function POST(request: Request) {
   const id = typeof body?.id === "string" ? body.id : "";
   const dryRun = body?.dryRun === true;
 
-  const data: { title?: string; benefit?: string; notice?: string } = {};
-  for (const key of ["title", "benefit", "notice"] as const) {
+  const data: { name?: string; title?: string; benefit?: string; notice?: string } = {};
+  for (const key of ["name", "title", "benefit", "notice"] as const) {
     const value = body?.[key];
     if (typeof value === "string" && value.trim()) data[key] = value.trim();
   }

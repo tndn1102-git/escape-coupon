@@ -6,6 +6,7 @@ import { couponUrl } from "@/lib/coupon";
 import { fmtKSTDateTime, fmtKSTFull } from "@/lib/restrict";
 import { messageForCampaign } from "@/lib/message";
 import { presetByCampaignName, expiryFrom } from "@/lib/weekly";
+import { isSuneungCampaign } from "@/lib/suneung";
 import { fmtKSTDate } from "@/lib/kst";
 import { deleteCampaign, updateExpiry, updateCouponExpiry } from "../../actions";
 import AddCoupons from "./AddCoupons";
@@ -129,7 +130,7 @@ export default async function CampaignDetail({
         </section>
 
         {/* 추가 발행분에 붙을 만료일을 미리 보여준다(force-dynamic이라 접속 시각 기준으로 매번 새로 계산) */}
-        <AddCoupons id={campaign.id} expiresLabel={fmtKSTDate(expiryFrom(new Date()))} />
+        <AddCoupons id={campaign.id} expiresLabel={isSuneungCampaign(campaign.id) ? "" : fmtKSTDate(expiryFrom(new Date()))} />
 
         <section className="nb-card p-6">
           <CopyBox links={links} />

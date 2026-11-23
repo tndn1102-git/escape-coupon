@@ -22,6 +22,10 @@ export default function AddCoupons({ id, expiresLabel }: { id: string; expiresLa
         <p className="text-sm text-slate-600 mt-1">
           이 캠페인에 쿠폰을 더 만듭니다. 혜택·안내는 그대로 적용됩니다.
         </p>
+        {expiresLabel === "" ? (
+          <p className="mt-2 text-sm font-bold text-[#111]">🗓 이 캠페인은 유효기간 없이(무기한) 발행됩니다.</p>
+        ) : (
+        <>
         <p className="mt-2 text-sm font-bold text-[#111]">
           🗓 유효기간은 <span className="nb-tag bg-[#ffd23f]">오늘부터 1개월</span> — {expiresLabel}까지
         </p>
@@ -29,6 +33,8 @@ export default function AddCoupons({ id, expiresLabel }: { id: string; expiresLa
           캠페인 만료일을 물려받지 않습니다(무기한 캠페인이어도 1개월) — 늦게 받은 분도 한 달을 온전히 씁니다. 발행
           후 쿠폰 목록에서 한 장씩 바꿀 수 있어요.
         </p>
+        </>
+        )}
       </div>
 
       <div className="flex gap-2">

@@ -8,6 +8,7 @@ import { normalizePhones } from "@/lib/phone";
 import { kstEndOfDay } from "@/lib/kst";
 import { messageForCampaign } from "@/lib/message";
 import { presetByCampaignName, expiryFrom } from "@/lib/weekly";
+import { isSuneungCampaign } from "@/lib/suneung";
 import { checkPassword, setSession, clearSession, isAuthed } from "@/lib/auth";
 import { gatewayMessageState, gatewaySend } from "@/lib/smsgate";
 
@@ -130,7 +131,8 @@ export async function addCoupons(_prev: unknown, formData: FormData): Promise<Ad
   const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
   if (!campaign) return { error: "캠페인을 찾을 수 없습니다." };
 
-  const expiresAt = expiryFrom(new Date());
+  // 수능 이벤트 당첨자 쿠폰만 예외로 무기한(lib/suneung.ts)
+  const expiresAt = isSuneungCampaign(campaignId) ? null : expiryFrom(new Date());
 
   // 수량만 추가 — 번호 없는 익명 쿠폰(링크 복사·현장 배포용)
   if (mode === "count") {

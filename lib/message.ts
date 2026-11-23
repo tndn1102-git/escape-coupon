@@ -4,15 +4,18 @@
 import { fmtKSTDate } from "@/lib/kst";
 import { buildMessage, presetByCampaignName } from "@/lib/weekly";
 import { buildBirthdayMessage, monthFromCampaignName } from "@/lib/birthday";
+import { buildSuneungMessage, isSuneungCampaign } from "@/lib/suneung";
 
 export type DispatchItem = { label: string; link: string };
 
 export function messageForCampaign(
-  campaign: { name: string; benefit: string },
+  campaign: { id?: string; name: string; benefit: string },
   name: string | null,
   items: DispatchItem[],
   expiresAt: Date | string | null | undefined,
 ) {
+  if (isSuneungCampaign(campaign.id)) return buildSuneungMessage(name, items.map((it) => it.link));
+
   const month = monthFromCampaignName(campaign.name);
   if (month) return buildBirthdayMessage(name, items[0].link, month, expiresAt);
 
