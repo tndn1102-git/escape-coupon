@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/((?!api/export).*)",
+      "destination": "https://coupon.tndn1102.workers.dev/$1",
+      "permanent": false
+    }
+  ]
+}
