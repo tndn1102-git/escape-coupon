@@ -1,0 +1,21 @@
+// Cloudflare Workers 배포 설정 (2026-12 Vercel 에서 이전)
+// 배포: npm run deploy  (빌드 → wrangler deploy)
+// 비밀값(ADMIN_PASSWORD·WEEKLY_SECRET·SMSGATE_*)은 `wrangler secret put` 으로만 넣는다.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "coupon",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "coupon" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "coupon-db",
+      "database_id": "9a30d689-6615-4589-8004-229431d2b175",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true }
+}
