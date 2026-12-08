@@ -8,12 +8,15 @@
 //
 // body: {"people":[{"name":"홍길동","phone":"010 1234 5678"}], "month":"2026-08", "dryRun":false}
 // month를 생략하면 KST 기준 이번 달. 여러 호점 명단을 나눠 보내도 같은 캠페인에 합쳐진다.
+// expiresAt("YYYY-MM-DD", 선택): 기본 만료(해당월 말일) 대신 이 날짜 KST 23:59:59까지. 캠페인이 이미 있으면
+//   캠페인과 소속 쿠폰 만료를 이 값으로 맞춘다. 생략하면 기존 캠페인 만료를 그대로 쓴다.
+// createOnly:true 면 people 없이 그 달 캠페인만 만든다(명단은 나중에 같은 API로 추가).
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { couponUrl } from "@/lib/coupon";
 import { normalizePhones } from "@/lib/phone";
-import { fmtKSTDate } from "@/lib/kst";
+import { fmtKSTDate, kstEndOfDay } from "@/lib/kst";
 import { authorizeSecret, ensureCoupon } from "@/lib/issue";
 import {
   BIRTHDAY_BENEFIT,
@@ -26,6 +29,15 @@ import {
 } from "@/lib/birthday";
 
 const MAX_PEOPLE = 500;
+
+// "YYYY-MM-DD" → 그 날 KST 23:59:59. 없으면 null, 형식이 틀리면 undefined.
+function readExpiry(raw: unknown) {
+  if (raw === undefined || raw === null || raw === "") return null;
+  const m = /^(d{4})-(d{2})-(d{2})$/.exec(String(raw));
+  if (!m) return undefined;
+  const d = kstEndOfDay(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return isNaN(d.getTime()) ? undefined : d;
+}
 
 type Target = { phone: string; name: string | null };
 
@@ -54,8 +66,13 @@ export async function POST(request: Request) {
   const dryRun = body.dryRun === true;
   const month = typeof body.month === "string" && /^\d{4}-\d{2}$/.test(body.month) ? body.month : monthKey();
   const targets = readTargets(body);
+  const createOnly = body.createOnly === true;
+  const customExpiry = readExpiry(body.expiresAt);
+  if (customExpiry === undefined) {
+    return NextResponse.json({ ok: false, message: "expiresAt은 YYYY-MM-DD 형식이어야 합니다." }, { status: 400 });
+  }
 
-  if (targets.length === 0) {
+  if (targets.length === 0 && !createOnly) {
     return NextResponse.json({ ok: false, message: "유효한 전화번호가 없습니다." }, { status: 400 });
   }
   if (targets.length > MAX_PEOPLE) {
@@ -65,7 +82,7 @@ export async function POST(request: Request) {
   const name = birthdayCampaignName(month);
   const title = birthdayTitle(month);
   const notice = birthdayNotice(month);
-  const expiresAt = monthEnd(month);
+  const expiresAt = customExpiry ?? monthEnd(month);
 
   if (dryRun) {
     const found = await prisma.campaign.findFirst({ where: { name }, select: { id: true } });
@@ -78,6 +95,7 @@ export async function POST(request: Request) {
         title,
         benefit: BIRTHDAY_BENEFIT,
         status: found ? "기존 캠페인 재사용" : "새로 생성 예정",
+        expiryChange: found && customExpiry ? "기존 캠페인·쿠폰 만료를 이 날짜로 변경" : null,
         expiresAt: fmtKSTDate(expiresAt),
       },
       people: targets,
@@ -94,6 +112,13 @@ export async function POST(request: Request) {
   } else if (campaign.title !== title || campaign.notice !== notice) {
     // 문구가 바뀌었으면 갱신 — 이미 발급된 쿠폰 화면에도 그대로 반영된다
     campaign = await prisma.campaign.update({ where: { id: campaign.id }, data: { title, notice } });
+  }
+  if (!created && customExpiry && campaign.expiresAt?.getTime() !== customExpiry.getTime()) {
+    const id = campaign.id;
+    [campaign] = await prisma.$transaction([
+      prisma.campaign.update({ where: { id }, data: { expiresAt: customExpiry } }),
+      prisma.coupon.updateMany({ where: { campaignId: id }, data: { expiresAt: customExpiry } }),
+    ]);
   }
 
   const rows = [];
