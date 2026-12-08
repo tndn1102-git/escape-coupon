@@ -1,12 +1,14 @@
 // 방탈출 매장 쿠폰 발행기 데이터 모델
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
+// 2026-12 Vercel+Neon → Cloudflare Workers+D1 이전. 런타임은 lib/db.ts 가 D1 바인딩(DB)으로 붙는다.
+// url 은 로컬 도구(prisma migrate diff 등)용 — 운영 접속에는 쓰지 않는다.
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
 // 매장(호점) — 1호점/2호점/3호점

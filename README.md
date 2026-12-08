@@ -59,7 +59,15 @@ npm run dev
 
 > 카메라 QR 스캔은 보안상 HTTPS(또는 localhost)에서만 동작합니다.
 
-## 배포 (Vercel + Neon)
+## 배포 (Cloudflare Workers + D1) — 2026-12-08 이전
+
+- 주소: https://coupon.tndn1102.workers.dev  (옛 coupon-ruby-tau.vercel.app 은 vercel.json 리다이렉트만 남김, git 배포 꺼짐)
+- 배포: `NEXT_PUBLIC_BASE_URL=https://coupon.tndn1102.workers.dev npm run deploy` (빌드 → D1 마이그레이션 → wrangler deploy). git push 로는 배포되지 않는다.
+- DB: D1 `coupon-db` (wrangler.jsonc 의 DB 바인딩). 스키마 변경 = prisma/schema.prisma 수정 → `prisma migrate diff --from-schema-datamodel <이전> --to-schema-datamodel prisma/schema.prisma --script` 로 migrations/000N_*.sql 추가.
+- 비밀값: `wrangler secret put ADMIN_PASSWORD|WEEKLY_SECRET|SMSGATE_LOGIN|SMSGATE_PASSWORD`
+- 백업: `POST /api/export` (WEEKLY_SECRET) → 전체 JSON
+
+## (옛) 배포 (Vercel + Neon)
 
 - GitHub `main` 브랜치 푸시 시 **자동 배포**됩니다.
 - **환경변수(Production)**: `DATABASE_URL`(풀러), `DIRECT_URL`(직결), `ADMIN_PASSWORD`, `NEXT_PUBLIC_BASE_URL`(실제 도메인).

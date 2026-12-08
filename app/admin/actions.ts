@@ -283,10 +283,9 @@ export async function updateExpiry(formData: FormData) {
   const expiresAt = parseExpiry(raw);
   if (expiresAt === undefined) return;
 
-  await prisma.$transaction([
-    prisma.campaign.update({ where: { id }, data: { expiresAt } }),
-    prisma.coupon.updateMany({ where: { campaignId: id }, data: { expiresAt } }),
-  ]);
+  // D1 은 트랜잭션 미지원 — 순서대로 실행(둘 다 같은 값을 덮어쓰는 멱등 갱신이라 재시도하면 맞춰진다)
+  await prisma.campaign.update({ where: { id }, data: { expiresAt } });
+  await prisma.coupon.updateMany({ where: { campaignId: id }, data: { expiresAt } });
 
   revalidatePath(`/admin/campaign/${id}`);
   revalidatePath("/admin");
