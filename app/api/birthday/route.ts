@@ -33,7 +33,7 @@ const MAX_PEOPLE = 500;
 // "YYYY-MM-DD" → 그 날 KST 23:59:59. 없으면 null, 형식이 틀리면 undefined.
 function readExpiry(raw: unknown) {
   if (raw === undefined || raw === null || raw === "") return null;
-  const m = /^(d{4})-(d{2})-(d{2})$/.exec(String(raw));
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(raw));
   if (!m) return undefined;
   const d = kstEndOfDay(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   return isNaN(d.getTime()) ? undefined : d;
@@ -115,10 +115,8 @@ export async function POST(request: Request) {
   }
   if (!created && customExpiry && campaign.expiresAt?.getTime() !== customExpiry.getTime()) {
     const id = campaign.id;
-    [campaign] = await prisma.$transaction([
-      prisma.campaign.update({ where: { id }, data: { expiresAt: customExpiry } }),
-      prisma.coupon.updateMany({ where: { campaignId: id }, data: { expiresAt: customExpiry } }),
-    ]);
+    campaign = await prisma.campaign.update({ where: { id }, data: { expiresAt: customExpiry } });
+    await prisma.coupon.updateMany({ where: { campaignId: id }, data: { expiresAt: customExpiry } });
   }
 
   const rows = [];
